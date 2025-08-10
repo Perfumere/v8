@@ -982,6 +982,33 @@ class V8_EXPORT_PRIVATE RawMachineAssembler {
     return AddNode(machine()->I8x16Eq(), a, b);
   }
 
+  //#@! SIMD
+  Node* LoadF32x4(Node* base) {
+    return AddNode(machine()->Load(MachineType::Simd128()), base, IntPtrConstant(0));
+  }
+  Node* LoadF32x4(Node* base, Node* byte_offset) {
+    return AddNode(machine()->Load(MachineType::Simd128()), base, byte_offset);
+  }
+  void StoreF32x4(Node* base, Node* value) {
+    Store(MachineRepresentation::kSimd128, base, value, WriteBarrierKind::kNoWriteBarrier);
+  }
+  Node* F32x4Splat(Node* value) {
+    return AddNode(machine()->F32x4Splat(), value);
+  }
+  Node* F32x4Add(Node* a, Node* b) {
+    return AddNode(machine()->F32x4Add(), a, b);
+  }
+  Node* F32x4Mul(Node* a, Node* b) {
+    return AddNode(machine()->F32x4Mul(), a, b);
+  }
+  Node* F32x4Qfma(Node* a, Node* b, Node* c) {
+    return AddNode(machine()->F32x4Qfma(), a, b, c);
+  }
+  Node* F32x4ExtractLane(Node* a, int32_t lane) {
+    return AddNode(machine()->F32x4ExtractLane(lane), a);
+  }
+
+
 #if V8_ENABLE_WEBASSEMBLY
   // SIMD operations.
   Node* S128Const(const uint8_t value[16]) {

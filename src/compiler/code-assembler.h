@@ -14,6 +14,8 @@
 
 // Clients of this interface shouldn't depend on lots of compiler internals.
 // Do not include anything from src/compiler here!
+// #@!
+#include "src/compiler/machine-operator.h"
 #include "include/cppgc/source-location.h"
 #include "src/base/macros.h"
 #include "src/builtins/builtins.h"
@@ -922,6 +924,19 @@ class V8_EXPORT_PRIVATE CodeAssembler {
                                  Node* value);
   void UnsafeStoreNoWriteBarrier(MachineRepresentation rep, Node* base,
                                  Node* offset, Node* value);
+  // #@! SIMD
+  TNode<Simd128T> LoadF32x4(TNode<IntPtrT> base);
+  TNode<Simd128T> LoadF32x4(TNode<IntPtrT> base, TNode<IntPtrT> byte_offset);
+  void StoreF32x4(Node* base, Node* value);
+  TNode<Simd128T> F32x4Splat(TNode<Float32T> value);
+  TNode<Simd128T> F32x4Add(TNode<Simd128T> a, TNode<Simd128T> b);
+  TNode<Simd128T> F32x4Mul(TNode<Simd128T> a, TNode<Simd128T> b);
+  TNode<Simd128T> F32x4Qfma(TNode<Simd128T> a, TNode<Simd128T> b, TNode<Simd128T> c);
+  TNode<Float32T> F32x4ExtractLane(TNode<Simd128T> a, int32_t lane);
+  TNode<Simd128T> LoadTransform(MachineType type, LoadTransformation transform,
+                                TNode<IntPtrT> base, TNode<IntPtrT> offset);
+  TNode<Simd128T> LoadTransform(MachineType type, LoadTransformation transform,
+                                TNode<IntPtrT> base);
 
   // Stores uncompressed tagged value to (most likely off JS heap) memory
   // location without write barrier.

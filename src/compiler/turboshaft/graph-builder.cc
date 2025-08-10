@@ -2688,6 +2688,71 @@ OpIndex GraphBuilder::Process(
     case IrOpcode::kLoadStackPointer:
       return __ LoadStackPointer();
 
+    case IrOpcode::kLoadTransform: {
+      const LoadTransformParameters& params = LoadTransformParametersOf(op);
+      V<WordPtr> base = Map(node->InputAt(0));
+      V<WordPtr> index = Map(node->InputAt(1));
+      
+      // Convert LoadTransformation to Simd128LoadTransformOp::TransformKind
+      Simd128LoadTransformOp::TransformKind transform_kind;
+      switch (params.transformation) {
+        case LoadTransformation::kS128Load8Splat:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k8Splat;
+          break;
+        case LoadTransformation::kS128Load16Splat:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k16Splat;
+          break;
+        case LoadTransformation::kS128Load32Splat:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k32Splat;
+          break;
+        case LoadTransformation::kS128Load64Splat:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k64Splat;
+          break;
+        case LoadTransformation::kS128Load8x8S:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k8x8S;
+          break;
+        case LoadTransformation::kS128Load8x8U:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k8x8U;
+          break;
+        case LoadTransformation::kS128Load16x4S:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k16x4S;
+          break;
+        case LoadTransformation::kS128Load16x4U:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k16x4U;
+          break;
+        case LoadTransformation::kS128Load32x2S:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k32x2S;
+          break;
+        case LoadTransformation::kS128Load32x2U:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k32x2U;
+          break;
+        case LoadTransformation::kS128Load32Zero:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k32Zero;
+          break;
+        case LoadTransformation::kS128Load64Zero:
+          transform_kind = Simd128LoadTransformOp::TransformKind::k64Zero;
+          break;
+        default:
+          UNREACHABLE();
+      }
+      
+      // Convert MemoryAccessKind to LoadOp::Kind
+      LoadOp::Kind load_kind;
+      switch (params.kind) {
+        case MemoryAccessKind::kNormal:
+          load_kind = LoadOp::Kind::RawAligned();
+          break;
+        case MemoryAccessKind::kProtectedByTrapHandler:
+          load_kind = LoadOp::Kind::Protected();
+          break;
+        default:
+          load_kind = LoadOp::Kind::RawAligned();
+          break;
+      }
+      
+      return __ Simd128LoadTransform(base, index, load_kind, transform_kind, 0);
+    }
+
     case IrOpcode::kSetStackPointer:
       __ SetStackPointer(Map(node->InputAt(0)));
       return OpIndex::Invalid();

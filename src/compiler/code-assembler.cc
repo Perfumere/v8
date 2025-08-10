@@ -1058,6 +1058,55 @@ void CodeAssembler::UnsafeStoreNoWriteBarrier(MachineRepresentation rep,
   raw_assembler()->Store(rep, base, offset, value, kNoWriteBarrier);
 }
 
+// #@!
+TNode<Simd128T> CodeAssembler::LoadF32x4(TNode<IntPtrT> base) {
+  return UncheckedCast<Simd128T>(raw_assembler()->AddNode(
+    raw_assembler()->machine()->Load(MachineType::Simd128()),
+    base,
+    IntPtrConstant(0)
+  ));
+}
+TNode<Simd128T> CodeAssembler::LoadF32x4(TNode<IntPtrT> base, TNode<IntPtrT> byte_offset) {
+  return UncheckedCast<Simd128T>(raw_assembler()->AddNode(
+    raw_assembler()->machine()->Load(MachineType::Simd128()),
+    base,
+    byte_offset
+  ));
+}
+void CodeAssembler::StoreF32x4(Node* base, Node* value) {
+  raw_assembler()->Store(
+    MachineRepresentation::kSimd128,
+    base,
+    value,
+    kNoWriteBarrier
+  );
+}
+TNode<Simd128T> CodeAssembler::F32x4Splat(TNode<Float32T> value) {
+  return UncheckedCast<Simd128T>(raw_assembler()->AddNode(raw_assembler()->machine()->F32x4Splat(), value));
+}
+TNode<Simd128T> CodeAssembler::F32x4Add(TNode<Simd128T> a, TNode<Simd128T> b) {
+  return UncheckedCast<Simd128T>(raw_assembler()->AddNode(raw_assembler()->machine()->F32x4Add(), a, b));
+}
+TNode<Simd128T> CodeAssembler::F32x4Mul(TNode<Simd128T> a, TNode<Simd128T> b) {
+  return UncheckedCast<Simd128T>(raw_assembler()->AddNode(raw_assembler()->machine()->F32x4Mul(), a, b));
+}
+TNode<Simd128T> CodeAssembler::F32x4Qfma(TNode<Simd128T> a, TNode<Simd128T> b, TNode<Simd128T> c) {
+  return UncheckedCast<Simd128T>(raw_assembler()->AddNode(raw_assembler()->machine()->F32x4Qfma(), a, b, c));
+}
+TNode<Float32T> CodeAssembler::F32x4ExtractLane(TNode<Simd128T> a, int32_t lane) {
+  return UncheckedCast<Float32T>(raw_assembler()->AddNode(raw_assembler()->machine()->F32x4ExtractLane(lane), a));
+}
+TNode<Simd128T> CodeAssembler::LoadTransform(MachineType type, LoadTransformation transform,
+                                            TNode<IntPtrT> base, TNode<IntPtrT> offset) {
+  return UncheckedCast<Simd128T>(
+      raw_assembler()->AddNode(raw_assembler()->machine()->LoadTransform(
+          MemoryAccessKind::kNormal, transform), base, offset));
+}
+TNode<Simd128T> CodeAssembler::LoadTransform(MachineType type, LoadTransformation transform,
+                                            TNode<IntPtrT> base) {
+  return LoadTransform(type, transform, base, IntPtrConstant(0));
+}
+
 void CodeAssembler::StoreFullTaggedNoWriteBarrier(TNode<RawPtrT> base,
                                                   TNode<Object> tagged_value) {
   StoreNoWriteBarrier(MachineType::PointerRepresentation(), base,

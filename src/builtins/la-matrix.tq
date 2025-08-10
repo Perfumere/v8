@@ -1,0 +1,54 @@
+// v8/src/builtins/la-matrix.tq
+
+namespace la_matrix {
+
+// External C++ implementation of matrix multiplication
+extern transitioning macro Mat4x4Multiply(RawPtr, RawPtr, RawPtr): void;
+extern transitioning macro Mat3x3Multiply(RawPtr, RawPtr, RawPtr): void;
+
+transitioning javascript builtin Mat4x4(js-implicit context: NativeContext, receiver: JSAny)(...arguments): JSAny {
+  const len = arguments.length;
+
+  try {
+    if (len < 3) goto InvalidArgs;
+    const out = Cast<JSTypedArray>(arguments[0]) otherwise InvalidArgs;
+    const m1 = Cast<JSTypedArray>(arguments[len - 1]) otherwise InvalidArgs;
+    const m2 = Cast<JSTypedArray>(arguments[len - 2]) otherwise InvalidArgs;
+    const outPtr = out.data_ptr;
+
+    Mat4x4Multiply(outPtr, m2.data_ptr, m1.data_ptr);
+
+    for (let i: intptr = len - 3; i > 0; --i) {
+      const prev = Cast<JSTypedArray>(arguments[i]) otherwise InvalidArgs;
+      Mat4x4Multiply(outPtr, prev.data_ptr, outPtr);
+    }
+
+    return arguments[0];
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat4x4');
+  }
+}
+transitioning javascript builtin Mat3x3(js-implicit context: NativeContext, receiver: JSAny)(...arguments): JSAny {
+  const len = arguments.length;
+
+  try {
+    if (len < 3) goto InvalidArgs;
+    const out = Cast<JSTypedArray>(arguments[0]) otherwise InvalidArgs;
+    const m1 = Cast<JSTypedArray>(arguments[len - 1]) otherwise InvalidArgs;
+    const m2 = Cast<JSTypedArray>(arguments[len - 2]) otherwise InvalidArgs;
+    const outPtr = out.data_ptr;
+
+    Mat3x3Multiply(outPtr, m2.data_ptr, m1.data_ptr);
+
+    for (let i: intptr = len - 3; i > 0; --i) {
+      const prev = Cast<JSTypedArray>(arguments[i]) otherwise InvalidArgs;
+      Mat3x3Multiply(outPtr, prev.data_ptr, outPtr);
+    }
+
+    return arguments[0];
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat3x3');
+  }
+}
+
+} // namespace la_matrix

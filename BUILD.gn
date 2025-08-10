@@ -1934,6 +1934,8 @@ if (v8_postmortem_support) {
 }
 
 torque_files = [
+  #@! Manual Addtions
+  "src/builtins/la-matrix.tq",
   "src/builtins/aggregate-error.tq",
   "src/builtins/array-at.tq",
   "src/builtins/array-concat.tq",

@@ -254,6 +254,10 @@ void MemoryOptimizer::VisitNode(Node* node, AllocationState const* state,
     case IrOpcode::kStorePair:
       // Store pairing should happen after this pass.
       UNREACHABLE();
+#if V8_ENABLE_WEBASSEMBLY
+    case IrOpcode::kLoadTransform:
+      return VisitOtherEffect(node, state, effect_chain);
+#endif  // V8_ENABLE_WEBASSEMBLY
     default:
       if (!CanAllocate(node)) {
         // These operations cannot trigger GC.

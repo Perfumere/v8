@@ -79,6 +79,92 @@ CodeStubAssembler::CodeStubAssembler(compiler::CodeAssemblerState* state)
   }
 }
 
+void CodeStubAssembler::Mat4x4Multiply(TNode<RawPtrT> out_ptr, TNode<RawPtrT> a_ptr, TNode<RawPtrT> b_ptr) {
+  // 将 RawPtrT 转换为 IntPtrT 以便进行地址计算和SIMD加载
+  TNode<IntPtrT> out_data = ReinterpretCast<IntPtrT>(out_ptr);
+  TNode<IntPtrT> a_data = ReinterpretCast<IntPtrT>(a_ptr);
+  TNode<IntPtrT> b_data = ReinterpretCast<IntPtrT>(b_ptr);
+
+  // 使用SIMD 128位向量 (4个float32)
+  // 加载矩阵A的4列作为向量
+  TNode<Simd128T> a_col0 = LoadSimd128(a_data);  // a00, a10, a20, a30
+  TNode<Simd128T> a_col1 = LoadSimd128(IntPtrAdd(a_data, IntPtrConstant(16)));
+  TNode<Simd128T> a_col2 = LoadSimd128(IntPtrAdd(a_data, IntPtrConstant(32)));
+  TNode<Simd128T> a_col3 = LoadSimd128(IntPtrAdd(a_data, IntPtrConstant(48)));
+
+  // 加载矩阵B的4列作为向量
+  TNode<Simd128T> b_col0 = LoadSimd128(b_data);
+  TNode<Simd128T> b_col1 = LoadSimd128(IntPtrAdd(b_data, IntPtrConstant(16)));
+  TNode<Simd128T> b_col2 = LoadSimd128(IntPtrAdd(b_data, IntPtrConstant(32)));
+  TNode<Simd128T> b_col3 = LoadSimd128(IntPtrAdd(b_data, IntPtrConstant(48)));
+
+  // 计算结果矩阵的每一列
+  // out_col0 = A * b_col0
+  TNode<Simd128T> out_col0 = F32x4Mul(a_col0, F32x4Splat(F32x4ExtractLane(b_col0, 0)));
+  out_col0 = F32x4Qfma(a_col1, F32x4Splat(F32x4ExtractLane(b_col0, 1)), out_col0);
+  out_col0 = F32x4Qfma(a_col2, F32x4Splat(F32x4ExtractLane(b_col0, 2)), out_col0);
+  out_col0 = F32x4Qfma(a_col3, F32x4Splat(F32x4ExtractLane(b_col0, 3)), out_col0);
+
+    // out_col1 = A * b_col1
+  TNode<Simd128T> out_col1 = F32x4Mul(a_col0, F32x4Splat(F32x4ExtractLane(b_col1, 0)));
+  out_col1 = F32x4Qfma(a_col1, F32x4Splat(F32x4ExtractLane(b_col1, 1)), out_col1);
+  out_col1 = F32x4Qfma(a_col2, F32x4Splat(F32x4ExtractLane(b_col1, 2)), out_col1);
+  out_col1 = F32x4Qfma(a_col3, F32x4Splat(F32x4ExtractLane(b_col1, 3)), out_col1);
+
+    // out_col2 = A * b_col2
+  TNode<Simd128T> out_col2 = F32x4Mul(a_col0, F32x4Splat(F32x4ExtractLane(b_col2, 0)));
+  out_col2 = F32x4Qfma(a_col1, F32x4Splat(F32x4ExtractLane(b_col2, 1)), out_col2);
+  out_col2 = F32x4Qfma(a_col2, F32x4Splat(F32x4ExtractLane(b_col2, 2)), out_col2);
+  out_col2 = F32x4Qfma(a_col3, F32x4Splat(F32x4ExtractLane(b_col2, 3)), out_col2);
+
+    // out_col3 = A * b_col3
+  TNode<Simd128T> out_col3 = F32x4Mul(a_col0, F32x4Splat(F32x4ExtractLane(b_col3, 0)));
+  out_col3 = F32x4Qfma(a_col1, F32x4Splat(F32x4ExtractLane(b_col3, 1)), out_col3);
+  out_col3 = F32x4Qfma(a_col2, F32x4Splat(F32x4ExtractLane(b_col3, 2)), out_col3);
+  out_col3 = F32x4Qfma(a_col3, F32x4Splat(F32x4ExtractLane(b_col3, 3)), out_col3);
+
+  // 存储结果
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, out_data, out_col0);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, out_data, IntPtrConstant(16), out_col1);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, out_data, IntPtrConstant(32), out_col2);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, out_data, IntPtrConstant(48), out_col3);
+}
+
+void CodeStubAssembler::Mat3x3Multiply(TNode<RawPtrT> out_ptr, TNode<RawPtrT> a_ptr, TNode<RawPtrT> b_ptr) {
+  TNode<IntPtrT> out_data = ReinterpretCast<IntPtrT>(out_ptr);
+  TNode<IntPtrT> a_data = ReinterpretCast<IntPtrT>(a_ptr);
+  TNode<IntPtrT> b_data = ReinterpretCast<IntPtrT>(b_ptr);
+
+  TNode<Simd128T> a_col0 = LoadSimd128(a_data);
+  TNode<Simd128T> a_col1 = LoadSimd128(IntPtrAdd(a_data, IntPtrConstant(12)));
+  TNode<Simd128T> a_col2 = LoadSimd128(IntPtrAdd(a_data, IntPtrConstant(24)));
+
+  // 加载矩阵B的4列作为向量
+  TNode<Simd128T> b_col0 = LoadSimd128(b_data);
+  TNode<Simd128T> b_col1 = LoadSimd128(IntPtrAdd(b_data, IntPtrConstant(12)));
+  TNode<Simd128T> b_col2 = LoadSimd128(IntPtrAdd(b_data, IntPtrConstant(24)));
+
+  // 计算结果矩阵的每一列
+  TNode<Simd128T> out_col0 = F32x4Mul(a_col0, F32x4Splat(F32x4ExtractLane(b_col0, 0)));
+  out_col0 = F32x4Qfma(a_col1, F32x4Splat(F32x4ExtractLane(b_col0, 1)), out_col0);
+  out_col0 = F32x4Qfma(a_col2, F32x4Splat(F32x4ExtractLane(b_col0, 2)), out_col0);
+
+  TNode<Simd128T> out_col1 = F32x4Mul(a_col0, F32x4Splat(F32x4ExtractLane(b_col1, 0)));
+  out_col1 = F32x4Qfma(a_col1, F32x4Splat(F32x4ExtractLane(b_col1, 1)), out_col1);
+  out_col1 = F32x4Qfma(a_col2, F32x4Splat(F32x4ExtractLane(b_col1, 2)), out_col1);
+
+  TNode<Simd128T> out_col2 = F32x4Mul(a_col0, F32x4Splat(F32x4ExtractLane(b_col2, 0)));
+  out_col2 = F32x4Qfma(a_col1, F32x4Splat(F32x4ExtractLane(b_col2, 1)), out_col2);
+  out_col2 = F32x4Qfma(a_col2, F32x4Splat(F32x4ExtractLane(b_col2, 2)), out_col2);
+
+  // 存储结果
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, out_data, out_col0);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, out_data, IntPtrConstant(12), out_col1);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kFloat32, out_data, IntPtrConstant(24), F32x4ExtractLane(out_col2, 0));
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kFloat32, out_data, IntPtrConstant(28), F32x4ExtractLane(out_col2, 1));
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kFloat32, out_data, IntPtrConstant(32), F32x4ExtractLane(out_col2, 2));
+}
+
 void CodeStubAssembler::HandleBreakOnNode() {
   // v8_flags.csa_trap_on_node should be in a form "STUB,NODE" where STUB is a
   // string specifying the name of a stub and NODE is number specifying node id.
