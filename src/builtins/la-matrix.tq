@@ -12,6 +12,10 @@ extern transitioning macro LaMatrixBuiltinsAssembler::Mat4RotateXImpl(RawPtr, fl
 extern transitioning macro LaMatrixBuiltinsAssembler::Mat4RotateYImpl(RawPtr, float32, float32): void;
 extern transitioning macro LaMatrixBuiltinsAssembler::Mat4RotateZImpl(RawPtr, float32, float32): void;
 extern transitioning macro LaMatrixBuiltinsAssembler::Mat4RotateImpl(RawPtr, float32, float32, float32, float32, float32): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat4ScaleImpl(RawPtr, float32, float32, float32): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat3TranslateImpl(RawPtr, float32, float32): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat3RotateImpl(RawPtr, float32, float32): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat3ScaleImpl(RawPtr, float32, float32): void;
 extern macro Float64Sin(float64): float64;
 extern macro Float64Cos(float64): float64;
 
@@ -177,4 +181,71 @@ transitioning builtin Mat4RotateOptimized(implicit context: Context)(
   return matrix;
 }
 
+transitioning javascript builtin Mat4Scale(js-implicit context: NativeContext, receiver: JSAny)(...arguments): JSAny {
+  try {
+    if (arguments.length < 2) goto InvalidArgs;
+    const o = Cast<JSTypedArray>(arguments[0]) otherwise InvalidArgs;
+    const x = Convert<float32>(arguments.length > 1 ? ToNumber_Inline(arguments[1]) : 1.0);
+    const y = Convert<float32>(arguments.length > 2 ? ToNumber_Inline(arguments[2]) : 1.0);
+    const z = Convert<float32>(arguments.length > 3 ? ToNumber_Inline(arguments[3]) : 1.0);
+
+    Mat4ScaleImpl(o.data_ptr, x, y, z);
+    return arguments[0];
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat4Scale');
+  }
+}
+
+// 3x3 Matrix transformation builtins
+transitioning javascript builtin Mat3Translate(js-implicit context: NativeContext, receiver: JSAny)(...arguments): JSAny {
+  try {
+    if (arguments.length < 2) goto InvalidArgs;
+    const o = Cast<JSTypedArray>(arguments[0]) otherwise InvalidArgs;
+    const x = Convert<float32>(arguments.length > 1 ? ToNumber_Inline(arguments[1]) : 0.0);
+    const y = Convert<float32>(arguments.length > 2 ? ToNumber_Inline(arguments[2]) : 0.0);
+
+    Mat3TranslateImpl(o.data_ptr, x, y);
+    return arguments[0];
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat3Translate');
+  }
+}
+
+transitioning javascript builtin Mat3Rotate(js-implicit context: NativeContext)(m: JSAny, rad: JSAny): JSAny {
+  try {
+    const o = Cast<JSTypedArray>(m) otherwise InvalidArgs;
+    const angle = Convert<float64>(ToNumber_Inline(rad));
+
+    const sinValue = Float64Sin(angle);
+    const cosValue = Float64Cos(angle);
+
+    Mat3RotateImpl(o.data_ptr, Convert<float32>(sinValue), Convert<float32>(cosValue));
+    return m;
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat3Rotate');
+  }
+}
+
+transitioning builtin Mat3RotateOptimized(implicit context: Context)(
+  matrix: JSTypedArray, sin: Number, cos: Number): JSTypedArray {
+  const sinValue = Convert<float32>(sin);
+  const cosValue = Convert<float32>(cos);
+
+  Mat3RotateImpl(matrix.data_ptr, sinValue, cosValue);
+  return matrix;
+}
+
+transitioning javascript builtin Mat3Scale(js-implicit context: NativeContext, receiver: JSAny)(...arguments): JSAny {
+  try {
+    if (arguments.length < 2) goto InvalidArgs;
+    const o = Cast<JSTypedArray>(arguments[0]) otherwise InvalidArgs;
+    const x = Convert<float32>(arguments.length > 1 ? ToNumber_Inline(arguments[1]) : 1.0);
+    const y = Convert<float32>(arguments.length > 2 ? ToNumber_Inline(arguments[2]) : 1.0);
+
+    Mat3ScaleImpl(o.data_ptr, x, y);
+    return arguments[0];
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat3Scale');
+  }
+}
 } // namespace la_matrix

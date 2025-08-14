@@ -264,6 +264,106 @@ void LaMatrixBuiltinsAssembler::Mat4RotateImpl(TNode<RawPtrT> ptr, TNode<Float32
   UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, data, IntPtrConstant(32), new_col2);
 }
 
+void LaMatrixBuiltinsAssembler::Mat4ScaleImpl(TNode<RawPtrT> ptr, TNode<Float32T> x, TNode<Float32T> y, TNode<Float32T> z) {
+  TNode<IntPtrT> data = ReinterpretCast<IntPtrT>(ptr);
+
+  // 缩放矩阵：
+  // [x  0  0  0]
+  // [0  y  0  0]
+  // [0  0  z  0]
+  // [0  0  0  1]
+
+  // 加载当前矩阵的列
+  TNode<Simd128T> col0 = LoadSimd128(data);
+  TNode<Simd128T> col1 = LoadSimd128(IntPtrAdd(data, IntPtrConstant(16)));
+  TNode<Simd128T> col2 = LoadSimd128(IntPtrAdd(data, IntPtrConstant(32)));
+
+  // 新的第1列 = col0 * x
+  TNode<Simd128T> new_col0 = F32x4Mul(col0, F32x4Splat(x));
+
+  // 新的第2列 = col1 * y
+  TNode<Simd128T> new_col1 = F32x4Mul(col1, F32x4Splat(y));
+
+  // 新的第3列 = col2 * z
+  TNode<Simd128T> new_col2 = F32x4Mul(col2, F32x4Splat(z));
+
+  // 存储结果（前3列改变，第4列不变）
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, data, new_col0);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, data, IntPtrConstant(16), new_col1);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, data, IntPtrConstant(32), new_col2);
+}
+
+// 3x3 Matrix transformation builtins
+void LaMatrixBuiltinsAssembler::Mat3TranslateImpl(TNode<RawPtrT> ptr, TNode<Float32T> x, TNode<Float32T> y) {
+  TNode<IntPtrT> data = ReinterpretCast<IntPtrT>(ptr);
+
+  // M' = M · T
+  TNode<Simd128T> col0 = LoadSimd128(data);
+  TNode<Simd128T> col1 = LoadSimd128(IntPtrAdd(data, IntPtrConstant(12)));
+  TNode<Simd128T> col2 = LoadSimd128(IntPtrAdd(data, IntPtrConstant(24)));
+  TNode<Simd128T> x_vec = F32x4Splat(x);
+  TNode<Simd128T> y_vec = F32x4Splat(y);
+
+  // 新的第3列 = col0*x + col1*y + col2
+  TNode<Simd128T> new_col2 = F32x4Mul(col0, x_vec);
+  new_col2 = F32x4Qfma(col1, y_vec, new_col2);
+  new_col2 = F32x4Add(new_col2, col2);
+
+  // 存储新的第3列
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kFloat32, data, IntPtrConstant(24), F32x4ExtractLane(new_col2, 0));
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kFloat32, data, IntPtrConstant(28), F32x4ExtractLane(new_col2, 1));
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kFloat32, data, IntPtrConstant(32), F32x4ExtractLane(new_col2, 2));
+}
+
+void LaMatrixBuiltinsAssembler::Mat3RotateImpl(TNode<RawPtrT> ptr, TNode<Float32T> sin_val, TNode<Float32T> cos_val) {
+  TNode<IntPtrT> data = ReinterpretCast<IntPtrT>(ptr);
+
+  // M' = M · R
+  TNode<Simd128T> col0 = LoadSimd128(data);
+  TNode<Simd128T> col1 = LoadSimd128(IntPtrAdd(data, IntPtrConstant(12)));
+  TNode<Float32T> m20 = Load<Float32T>(IntPtrAdd(data, IntPtrConstant(24)));
+  
+  TNode<Simd128T> cos_vec = F32x4Splat(cos_val);
+  TNode<Simd128T> sin_vec = F32x4Splat(sin_val);
+  TNode<Simd128T> neg_sin_vec = F32x4Splat(Float32Sub(Float32Constant(0.0f), sin_val));
+
+  // 新的第1列 = col0 * cos + col1 * sin
+  TNode<Simd128T> new_col0 = F32x4Mul(col0, cos_vec);
+  new_col0 = F32x4Qfma(col1, sin_vec, new_col0);
+
+  // 新的第2列 = col0 * (-sin) + col1 * cos
+  TNode<Simd128T> new_col1 = F32x4Mul(col0, neg_sin_vec);
+  new_col1 = F32x4Qfma(col1, cos_vec, new_col1);
+
+  // 存储结果（前2列改变，恢复m20分量）
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, data, new_col0);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, data, IntPtrConstant(12), new_col1);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kFloat32, data, IntPtrConstant(24), m20);
+}
+
+void LaMatrixBuiltinsAssembler::Mat3ScaleImpl(TNode<RawPtrT> ptr, TNode<Float32T> x, TNode<Float32T> y) {
+  TNode<IntPtrT> data = ReinterpretCast<IntPtrT>(ptr);
+
+  // M' = M · S
+  TNode<Simd128T> col0 = LoadSimd128(data);
+  TNode<Simd128T> col1 = LoadSimd128(IntPtrAdd(data, IntPtrConstant(12)));
+  TNode<Float32T> m20 = Load<Float32T>(IntPtrAdd(data, IntPtrConstant(24)));
+  
+  TNode<Simd128T> x_vec = F32x4Splat(x);
+  TNode<Simd128T> y_vec = F32x4Splat(y);
+
+  // 新的第1列 = col0 * x
+  TNode<Simd128T> new_col0 = F32x4Mul(col0, x_vec);
+
+  // 新的第2列 = col1 * y
+  TNode<Simd128T> new_col1 = F32x4Mul(col1, y_vec);
+
+  // 存储结果（前2列改变，恢复m20分量）
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, data, new_col0);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kSimd128, data, IntPtrConstant(12), new_col1);
+  UnsafeStoreNoWriteBarrier(MachineRepresentation::kFloat32, data, IntPtrConstant(24), m20);
+}
+
 #include "src/codegen/undef-code-stub-assembler-macros.inc"
 
 }  // namespace internal

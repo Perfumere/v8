@@ -5117,6 +5117,8 @@ Reduction JSCallReducer::ReduceJSCall(Node* node,
       return ReduceTypedArrayPrototypeLength(node);
     case Builtin::kTypedArrayPrototypeToStringTag:
       return ReduceTypedArrayPrototypeToStringTag(node);
+    case Builtin::kMat3Rotate:
+      return ReduceMatRotate(node, Builtin::kMat3RotateOptimized);
     case Builtin::kMat4RotateX:
       return ReduceMatRotate(node, Builtin::kMat4RotateXOptimized);
     case Builtin::kMat4RotateY:

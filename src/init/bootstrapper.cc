@@ -3554,33 +3554,37 @@ void Genesis::InitializeGlobal(DirectHandle<JSGlobalObject> global_object,
   }
 
   // #@!
-  {  // -- g (高性能图形/数学库)
-     // 1. 创建一个标准的 JSObject 作为 'g' 对象的基础。
-     //    这与创建 'math' 对象的方法完全相同。
-    DirectHandle<JSObject> g =
-        factory->NewJSObject(isolate_->object_function(), AllocationType::kOld);
+  {  // mat3/mat4 (高性能图形/数学库)
+     // 1. 创建一个标准的 JSObject，这与创建 'math' 对象的方法完全相同。
+    DirectHandle<JSObject> mat3 = factory->NewJSObject(isolate_->object_function(), AllocationType::kOld);
+    DirectHandle<JSObject> mat4 = factory->NewJSObject(isolate_->object_function(), AllocationType::kOld);
 
-    // 2. 将 'g' 对象添加到全局对象上。DONT_ENUM 确保 g 不会出现在 for..in 循环中，行为与 Math 完全一致。
-    JSObject::AddProperty(isolate_, global, "g", g, DONT_ENUM);
+    // 2. 将 'mat3' 和 'mat4' 对象添加到全局对象上。DONT_ENUM禁用 for..in 循环。
+    JSObject::AddProperty(isolate_, global, "mat3", mat3, DONT_ENUM);
+    JSObject::AddProperty(isolate_, global, "mat4", mat4, DONT_ENUM);
 
-    // 3. 将您之前用 Torque/C++ 定义的内置函数安装到 'g' 对象上。
-    //    - 第一个参数是目标对象 (g)。
-    //    - 第二个是 JS 中的函数名 "mat4x4"。
-    //    - 第三个是内置函数的 ID，这必须与您在 builtins-definitions.h 中注册的名称一致。
+    // 3. 将您之前用 Torque/C++ 定义的内置函数安装到对象上。
+    //    - 第一个参数是目标对象 (mat3/mat4)。
+    //    - 第二个是 JS 中的函数名。
+    //    - 第三个是内置函数的 ID，这必须与您在 tq 中注册的名称一致。
     //    - 第四个是函数的参数数量 (length 属性)。
     //    - 第五个 kAdapt 告诉 V8 在调用前可以对参数进行适配
-    SimpleInstallFunction(isolate_, g, "mat4x4", Builtin::kMat4x4, 3, kDontAdapt);
-    SimpleInstallFunction(isolate_, g, "mat3x3", Builtin::kMat3x3, 3, kDontAdapt);
-    SimpleInstallFunction(isolate_, g, "mat4Translate", Builtin::kMat4Translate, 4, kDontAdapt);
-    SimpleInstallFunction(isolate_, g, "mat4RotateX", Builtin::kMat4RotateX, 2, kAdapt);
-    SimpleInstallFunction(isolate_, g, "mat4RotateY", Builtin::kMat4RotateY, 2, kAdapt);
-    SimpleInstallFunction(isolate_, g, "mat4RotateZ", Builtin::kMat4RotateZ, 2, kAdapt);
-    SimpleInstallFunction(isolate_, g, "mat4Rotate", Builtin::kMat4Rotate, 5, kAdapt);
+    SimpleInstallFunction(isolate_, mat3, "mul", Builtin::kMat3x3, 3, kDontAdapt);
+    SimpleInstallFunction(isolate_, mat3, "translate", Builtin::kMat3Translate, 3, kDontAdapt);
+    SimpleInstallFunction(isolate_, mat3, "rotate", Builtin::kMat3Rotate, 2, kAdapt);
+    SimpleInstallFunction(isolate_, mat3, "scale", Builtin::kMat3Scale, 3, kDontAdapt);
 
-    // 4. (关键步骤) 设置 toString 标签。
-    //    这会让 Object.prototype.toString.call(g) 返回 "[object Glede]"，
-    //    使其表现得像一个真正的原生内置对象。
-    InstallToStringTag(isolate_, g, "Glede");
+    SimpleInstallFunction(isolate_, mat4, "mul", Builtin::kMat4x4, 3, kDontAdapt);
+    SimpleInstallFunction(isolate_, mat4, "translate", Builtin::kMat4Translate, 4, kDontAdapt);
+    SimpleInstallFunction(isolate_, mat4, "rotateX", Builtin::kMat4RotateX, 2, kAdapt);
+    SimpleInstallFunction(isolate_, mat4, "rotateY", Builtin::kMat4RotateY, 2, kAdapt);
+    SimpleInstallFunction(isolate_, mat4, "rotateZ", Builtin::kMat4RotateZ, 2, kAdapt);
+    SimpleInstallFunction(isolate_, mat4, "rotate", Builtin::kMat4Rotate, 5, kAdapt);
+    SimpleInstallFunction(isolate_, mat4, "scale", Builtin::kMat4Scale, 4, kDontAdapt);
+
+    // 4. 设置 toString 标签使其表现得像一个真正的原生内置对象。Object.prototype.toString.call() 返回 "[object GledeMat3/4]"
+    InstallToStringTag(isolate_, mat3, "GledeMat3");
+    InstallToStringTag(isolate_, mat4, "GledeMat4");
   }
 
   {  // -- M a t h

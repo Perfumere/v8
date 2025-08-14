@@ -18,6 +18,12 @@ class LaMatrixBuiltinsAssembler : public CodeStubAssembler {
   void Mat4RotateYImpl(TNode<RawPtrT> ptr, TNode<Float32T> sin_val, TNode<Float32T> cos_val);
   void Mat4RotateZImpl(TNode<RawPtrT> ptr, TNode<Float32T> sin_val, TNode<Float32T> cos_val);
   void Mat4RotateImpl(TNode<RawPtrT> ptr, TNode<Float32T> sin_val, TNode<Float32T> cos_val, TNode<Float32T> axis_x, TNode<Float32T> axis_y, TNode<Float32T> axis_z);
+  void Mat4ScaleImpl(TNode<RawPtrT> ptr, TNode<Float32T> x, TNode<Float32T> y, TNode<Float32T> z);
+  
+  // Mat3 transformation functions
+  void Mat3TranslateImpl(TNode<RawPtrT> ptr, TNode<Float32T> x, TNode<Float32T> y);
+  void Mat3RotateImpl(TNode<RawPtrT> ptr, TNode<Float32T> sin_val, TNode<Float32T> cos_val);
+  void Mat3ScaleImpl(TNode<RawPtrT> ptr, TNode<Float32T> x, TNode<Float32T> y);
 };
 
 }  // namespace internal
