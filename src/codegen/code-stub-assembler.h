@@ -89,11 +89,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
     kDontInitializeInObjectProperties,
   };
 
-  // #@!
-  void Mat4x4Multiply(TNode<RawPtrT> out_ptr, TNode<RawPtrT> a_ptr, TNode<RawPtrT> b_ptr);
-  void Mat3x3Multiply(TNode<RawPtrT> out_ptr, TNode<RawPtrT> a_ptr, TNode<RawPtrT> b_ptr);
-
-
   using AllocationFlags = base::Flags<AllocationFlag>;
 
   TNode<UintPtrT> ArrayBufferMaxByteLength();

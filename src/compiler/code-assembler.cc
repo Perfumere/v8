@@ -1106,6 +1106,16 @@ TNode<Simd128T> CodeAssembler::LoadTransform(MachineType type, LoadTransformatio
                                             TNode<IntPtrT> base) {
   return LoadTransform(type, transform, base, IntPtrConstant(0));
 }
+TNode<Float32T> CodeAssembler::Float32Sqrt(TNode<Float32T> a) {
+  return UncheckedCast<Float32T>(
+    raw_assembler()->AddNode(raw_assembler()->machine()->Float32Sqrt(), a)
+  );
+}
+TNode<Float32T> CodeAssembler::Float32Div(TNode<Float32T> a, TNode<Float32T> b) {
+  return UncheckedCast<Float32T>(
+    raw_assembler()->AddNode(raw_assembler()->machine()->Float32Div(), a, b)
+  );
+}
 
 void CodeAssembler::StoreFullTaggedNoWriteBarrier(TNode<RawPtrT> base,
                                                   TNode<Object> tagged_value) {

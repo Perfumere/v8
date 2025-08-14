@@ -91,6 +91,7 @@ class JSCallReducerAssembler : public JSGraphAssembler {
   TNode<Number> ReduceStringPrototypeCharCodeAt();
   TNode<String> ReduceStringPrototypeSlice();
   TNode<Object> ReduceJSCallMathMinMaxWithArrayLike(Builtin builtin);
+  TNode<Object> ReduceMatRotate(Builtin optimized_builtin);
 
   TNode<Object> TargetInput() const { return JSCallNode{node_ptr()}.target(); }
 
@@ -120,6 +121,9 @@ class JSCallReducerAssembler : public JSGraphAssembler {
   TNode<Object> Call4(const Callable& callable, TNode<Context> context,
                       TNode<Object> arg0, TNode<Object> arg1,
                       TNode<Object> arg2, TNode<Object> arg3);
+  TNode<Object> Call3(const Callable& callable, TNode<Context> context,
+                      TNode<Object> arg0, TNode<Object> arg1,
+                      TNode<Object> arg2);
 
   // Javascript operators.
   TNode<Object> JSCall3(TNode<Object> function, TNode<Object> this_arg,
@@ -845,6 +849,19 @@ TNode<Object> JSCallReducerAssembler::Call4(
 
   return TNode<Object>::UncheckedCast(Call(desc, HeapConstant(callable.code()),
                                            arg0, arg1, arg2, arg3, context));
+}
+
+TNode<Object> JSCallReducerAssembler::Call3(
+    const Callable& callable, TNode<Context> context, TNode<Object> arg0,
+    TNode<Object> arg1, TNode<Object> arg2) {
+
+  CallDescriptor* desc = Linkage::GetStubCallDescriptor(
+      graph()->zone(), callable.descriptor(),
+      callable.descriptor().GetStackParameterCount(), CallDescriptor::kNoFlags,
+      Operator::kEliminatable);
+
+  return TNode<Object>::UncheckedCast(Call(desc, HeapConstant(callable.code()),
+                                           arg0, arg1, arg2, context));
 }
 
 TNode<Object> JSCallReducerAssembler::JSCall3(
@@ -2679,6 +2696,64 @@ Reduction JSCallReducer::ReduceMathClz32(Node* node) {
   Node* value = graph()->NewNode(simplified()->NumberClz32(), input);
   ReplaceWithValue(node, value, effect);
   return Replace(value);
+}
+
+// #@! 自定义方法
+TNode<Object> JSCallReducerAssembler::ReduceMatRotate(Builtin optimized_builtin) {
+  TNode<Object> matrix = Argument(0);
+  TNode<Object> rad_obj = Argument(1);
+
+  // 转换角度为 Number
+  TNode<Number> rad = SpeculativeToNumber(rad_obj);
+
+  // 计算 sin 和 cos (使用现有的 NumberSin/NumberCos 节点)
+  TNode<Number> sin_value = TNode<Number>::UncheckedCast(graph()->NewNode(simplified()->NumberSin(), rad));
+  TNode<Number> cos_value = TNode<Number>::UncheckedCast(graph()->NewNode(simplified()->NumberCos(), rad));
+
+  // 调用你的优化 builtin，传递预计算的 sin/cos
+  Callable callable = Builtins::CallableFor(isolate(), optimized_builtin);
+
+  CallDescriptor* desc = Linkage::GetStubCallDescriptor(
+      graph()->zone(), callable.descriptor(),
+      callable.descriptor().GetStackParameterCount(), CallDescriptor::kNoFlags,
+      Operator::kEliminatable);
+
+  TNode<HeapObject> code = HeapConstant(callable.code());
+  TNode<Context> context = ContextInput();
+
+  if (optimized_builtin == Builtin::kMat4Rotate) {
+    TNode<Number> axisX = SpeculativeToNumber(Argument(2));
+    TNode<Number> axisY = SpeculativeToNumber(Argument(3));
+    TNode<Number> axisZ = SpeculativeToNumber(Argument(4));
+
+    return TNode<Object>::UncheckedCast(Call(desc, code,
+                                           matrix, sin_value, cos_value, axisX, axisY, axisZ, context));
+  }
+
+  return TNode<Object>::UncheckedCast(Call(desc, code,
+                                           matrix, sin_value, cos_value, context));
+}
+Reduction JSCallReducer::ReduceMatRotate(Node* node, Builtin optimized_builtin) {
+  JSCallNode n(node);
+  CallParameters const& p = n.Parameters();
+
+  if (p.speculation_mode() == SpeculationMode::kDisallowSpeculation) {
+    return NoChange();
+  }
+
+  // 检查参数数量
+  if (optimized_builtin == Builtin::kMat4Rotate) {
+    if (n.ArgumentCount() != 5) {
+      return NoChange();
+    }
+  }
+  else if (n.ArgumentCount() != 2) {
+    return NoChange();
+  }
+
+  JSCallReducerAssembler a(this, node);
+  Node* subgraph = a.ReduceMatRotate(optimized_builtin);
+  return ReplaceWithSubgraph(&a, subgraph);
 }
 
 // ES6 section 20.2.2.24 Math.max ( value1, value2, ...values )
@@ -5042,6 +5117,14 @@ Reduction JSCallReducer::ReduceJSCall(Node* node,
       return ReduceTypedArrayPrototypeLength(node);
     case Builtin::kTypedArrayPrototypeToStringTag:
       return ReduceTypedArrayPrototypeToStringTag(node);
+    case Builtin::kMat4RotateX:
+      return ReduceMatRotate(node, Builtin::kMat4RotateXOptimized);
+    case Builtin::kMat4RotateY:
+      return ReduceMatRotate(node, Builtin::kMat4RotateYOptimized);
+    case Builtin::kMat4RotateZ:
+      return ReduceMatRotate(node, Builtin::kMat4RotateZOptimized);
+    case Builtin::kMat4Rotate:
+      return ReduceMatRotate(node, Builtin::kMat4RotateOptimized);
     case Builtin::kMathAbs:
       return ReduceMathUnary(node, simplified()->NumberAbs());
     case Builtin::kMathAcos:

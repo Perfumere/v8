@@ -1,10 +1,19 @@
 // v8/src/builtins/la-matrix.tq
 
+#include 'src/builtins/builtins-la-matrix-gen.h'
+
 namespace la_matrix {
 
 // External C++ implementation of matrix multiplication
-extern transitioning macro Mat4x4Multiply(RawPtr, RawPtr, RawPtr): void;
-extern transitioning macro Mat3x3Multiply(RawPtr, RawPtr, RawPtr): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat4x4Multiply(RawPtr, RawPtr, RawPtr): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat3x3Multiply(RawPtr, RawPtr, RawPtr): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat4TranslateImpl(RawPtr, float32, float32, float32): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat4RotateXImpl(RawPtr, float32, float32): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat4RotateYImpl(RawPtr, float32, float32): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat4RotateZImpl(RawPtr, float32, float32): void;
+extern transitioning macro LaMatrixBuiltinsAssembler::Mat4RotateImpl(RawPtr, float32, float32, float32, float32, float32): void;
+extern macro Float64Sin(float64): float64;
+extern macro Float64Cos(float64): float64;
 
 transitioning javascript builtin Mat4x4(js-implicit context: NativeContext, receiver: JSAny)(...arguments): JSAny {
   const len = arguments.length;
@@ -49,6 +58,123 @@ transitioning javascript builtin Mat3x3(js-implicit context: NativeContext, rece
   } label InvalidArgs {
     ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat3x3');
   }
+}
+
+// 4x4 Matrix transformation builtins
+transitioning javascript builtin Mat4Translate(js-implicit context: NativeContext, receiver: JSAny)(...arguments): JSAny {
+  try {
+    if (arguments.length < 2) goto InvalidArgs;
+    const o = Cast<JSTypedArray>(arguments[0]) otherwise InvalidArgs;
+    const x = Convert<float32>(arguments.length > 1 ? ToNumber_Inline(arguments[1]) : 0.0);
+    const y = Convert<float32>(arguments.length > 2 ? ToNumber_Inline(arguments[2]) : 0.0);
+    const z = Convert<float32>(arguments.length > 3 ? ToNumber_Inline(arguments[3]) : 0.0);
+
+    Mat4TranslateImpl(o.data_ptr, x, y, z);
+    return arguments[0];
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat4Translate');
+  }
+}
+transitioning javascript builtin Mat4RotateX(js-implicit context: NativeContext)(m: JSAny, rad: JSAny): JSAny {
+  try {
+    const o = Cast<JSTypedArray>(m) otherwise InvalidArgs;
+    const angle = Convert<float64>(ToNumber_Inline(rad));
+
+    const sinValue = Float64Sin(angle);
+    const cosValue = Float64Cos(angle);
+
+    Mat4RotateXImpl(o.data_ptr, Convert<float32>(sinValue), Convert<float32>(cosValue));
+    return m;
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat4RotateX');
+  }
+}
+transitioning builtin Mat4RotateXOptimized(implicit context: Context)(
+  matrix: JSTypedArray, sin: Number, cos: Number): JSTypedArray {
+  const sinValue = Convert<float32>(sin);
+  const cosValue = Convert<float32>(cos);
+
+  Mat4RotateXImpl(matrix.data_ptr, sinValue, cosValue);
+  return matrix;
+}
+
+transitioning javascript builtin Mat4RotateY(js-implicit context: NativeContext)(m: JSAny, rad: JSAny): JSAny {
+  try {
+    const o = Cast<JSTypedArray>(m) otherwise InvalidArgs;
+    const angle = Convert<float64>(ToNumber_Inline(rad));
+
+    const sinValue = Float64Sin(angle);
+    const cosValue = Float64Cos(angle);
+
+    Mat4RotateYImpl(o.data_ptr, Convert<float32>(sinValue), Convert<float32>(cosValue));
+    return m;
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat4RotateY');
+  }
+}
+transitioning builtin Mat4RotateYOptimized(implicit context: Context)(
+  matrix: JSTypedArray, sin: Number, cos: Number): JSTypedArray {
+  const sinValue = Convert<float32>(sin);
+  const cosValue = Convert<float32>(cos);
+
+  Mat4RotateYImpl(matrix.data_ptr, sinValue, cosValue);
+  return matrix;
+}
+
+transitioning javascript builtin Mat4RotateZ(js-implicit context: NativeContext)(m: JSAny, rad: JSAny): JSAny {
+  try {
+    const o = Cast<JSTypedArray>(m) otherwise InvalidArgs;
+    const angle = Convert<float64>(ToNumber_Inline(rad));
+
+    const sinValue = Float64Sin(angle);
+    const cosValue = Float64Cos(angle);
+
+    Mat4RotateZImpl(o.data_ptr, Convert<float32>(sinValue), Convert<float32>(cosValue));
+    return m;
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat4RotateZ');
+  }
+}
+transitioning builtin Mat4RotateZOptimized(implicit context: Context)(
+  matrix: JSTypedArray, sin: Number, cos: Number): JSTypedArray {
+  const sinValue = Convert<float32>(sin);
+  const cosValue = Convert<float32>(cos);
+
+  Mat4RotateZImpl(matrix.data_ptr, sinValue, cosValue);
+  return matrix;
+}
+
+transitioning javascript builtin Mat4Rotate(js-implicit context: NativeContext, receiver: JSAny)(
+  m: JSAny, rad: JSAny, axisX: JSAny, axisY: JSAny, axisZ: JSAny
+): JSAny {
+  try {
+    if (axisX == Undefined || axisY == Undefined || axisZ == Undefined) goto InvalidArgs;
+    const o = Cast<JSTypedArray>(m) otherwise InvalidArgs;
+    const angle = Convert<float64>(ToNumber_Inline(rad));
+
+    const sinValue = Float64Sin(angle);
+    const cosValue = Float64Cos(angle);
+
+    const x = Convert<float32>(ToNumber_Inline(axisX));
+    const y = Convert<float32>(ToNumber_Inline(axisY));
+    const z = Convert<float32>(ToNumber_Inline(axisZ));
+
+    Mat4RotateImpl(o.data_ptr, Convert<float32>(sinValue), Convert<float32>(cosValue), x, y, z);
+    return m;
+  } label InvalidArgs {
+    ThrowTypeError(MessageTemplate::kInvalidArgument, 'Mat4Rotate');
+  }
+}
+transitioning builtin Mat4RotateOptimized(implicit context: Context)(
+  matrix: JSTypedArray, sin: Number, cos: Number, axisX: Number, axisY: Number, axisZ: Number): JSTypedArray {
+  const sinValue = Convert<float32>(sin);
+  const cosValue = Convert<float32>(cos);
+  const x = Convert<float32>(axisX);
+  const y = Convert<float32>(axisY);
+  const z = Convert<float32>(axisZ);
+
+  Mat4RotateImpl(matrix.data_ptr, sinValue, cosValue, x, y, z);
+  return matrix;
 }
 
 } // namespace la_matrix

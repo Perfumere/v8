@@ -200,6 +200,8 @@ class V8_EXPORT_PRIVATE JSCallReducer final : public AdvancedReducer {
 
   Reduction ReduceForInsufficientFeedback(Node* node, DeoptimizeReason reason);
 
+  // #@!
+  Reduction ReduceMatRotate(Node* node, Builtin optimized_builtin);
   Reduction ReduceMathUnary(Node* node, const Operator* op);
   Reduction ReduceMathBinary(Node* node, const Operator* op);
   Reduction ReduceMathImul(Node* node);

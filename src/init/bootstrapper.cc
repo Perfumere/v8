@@ -3553,15 +3553,14 @@ void Genesis::InitializeGlobal(DirectHandle<JSGlobalObject> global_object,
     native_context()->set_json_object(*json_object);
   }
 
+  // #@!
   {  // -- g (高性能图形/数学库)
      // 1. 创建一个标准的 JSObject 作为 'g' 对象的基础。
      //    这与创建 'math' 对象的方法完全相同。
     DirectHandle<JSObject> g =
         factory->NewJSObject(isolate_->object_function(), AllocationType::kOld);
 
-    // 2. 将 'g' 对象添加到全局对象上。
-    //    - "g" 是它在 JavaScript 中的名字。
-    //    - DONT_ENUM 确保 g 不会出现在 for..in 循环中，行为与 Math 完全一致。
+    // 2. 将 'g' 对象添加到全局对象上。DONT_ENUM 确保 g 不会出现在 for..in 循环中，行为与 Math 完全一致。
     JSObject::AddProperty(isolate_, global, "g", g, DONT_ENUM);
 
     // 3. 将您之前用 Torque/C++ 定义的内置函数安装到 'g' 对象上。
@@ -3569,10 +3568,14 @@ void Genesis::InitializeGlobal(DirectHandle<JSGlobalObject> global_object,
     //    - 第二个是 JS 中的函数名 "mat4x4"。
     //    - 第三个是内置函数的 ID，这必须与您在 builtins-definitions.h 中注册的名称一致。
     //    - 第四个是函数的参数数量 (length 属性)。
-    //    - 第五个 kAdapt 告诉 V8 在调用前可以对参数进行适配，与 Math 函数保持一致。
-    // SimpleInstallFunction(isolate_, g, "mat4x4", Builtin::kMat4x4, 3, kAdapt);
+    //    - 第五个 kAdapt 告诉 V8 在调用前可以对参数进行适配
     SimpleInstallFunction(isolate_, g, "mat4x4", Builtin::kMat4x4, 3, kDontAdapt);
     SimpleInstallFunction(isolate_, g, "mat3x3", Builtin::kMat3x3, 3, kDontAdapt);
+    SimpleInstallFunction(isolate_, g, "mat4Translate", Builtin::kMat4Translate, 4, kDontAdapt);
+    SimpleInstallFunction(isolate_, g, "mat4RotateX", Builtin::kMat4RotateX, 2, kAdapt);
+    SimpleInstallFunction(isolate_, g, "mat4RotateY", Builtin::kMat4RotateY, 2, kAdapt);
+    SimpleInstallFunction(isolate_, g, "mat4RotateZ", Builtin::kMat4RotateZ, 2, kAdapt);
+    SimpleInstallFunction(isolate_, g, "mat4Rotate", Builtin::kMat4Rotate, 5, kAdapt);
 
     // 4. (关键步骤) 设置 toString 标签。
     //    这会让 Object.prototype.toString.call(g) 返回 "[object Glede]"，

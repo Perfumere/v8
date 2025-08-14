@@ -937,6 +937,8 @@ class V8_EXPORT_PRIVATE CodeAssembler {
                                 TNode<IntPtrT> base, TNode<IntPtrT> offset);
   TNode<Simd128T> LoadTransform(MachineType type, LoadTransformation transform,
                                 TNode<IntPtrT> base);
+  TNode<Float32T> Float32Sqrt(TNode<Float32T> a);
+  TNode<Float32T> Float32Div(TNode<Float32T> a, TNode<Float32T> b);
 
   // Stores uncompressed tagged value to (most likely off JS heap) memory
   // location without write barrier.
